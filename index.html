@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f8f2">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Can a reply reveal what an agent withdrew? Explore a measured example and the limits of message revocation in agents that exchange both internal state and text.">
+  <meta property="og:title" content="Quiet Revision">
+  <meta property="og:description" content="An interactive study of message revocation in hybrid latent–text multi-agent systems.">
+  <meta property="og:type" content="website">
+  <title>Quiet Revision · Revoking messages in multi-agent systems</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="observations.js" defer></script>
+  <script src="interactive.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the study</a>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.5 6 8.5 7 8.5-7"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="rotate" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .9 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14.4A9 9 0 0 1 9.6 3.3a9.1 9.1 0 1 0 11.1 11.1Z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></symbol>
+</svg>
+
+<header id="top">
+  <div class="wrap mast">
+    <a class="brand" href="#top" aria-label="Quiet Revision home"><img src="mark.svg" width="32" height="32" alt="">Quiet Revision</a>
+    <nav aria-label="On this page">
+      <a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#scope">Scope</a>
+    </nav>
+    <button class="theme" type="button" title="Switch color theme" aria-label="Switch to dark theme">
+      <svg class="moon icon" aria-hidden="true"><use href="#moon"/></svg>
+      <svg class="sun icon" aria-hidden="true"><use href="#sun"/></svg>
+    </button>
+  </div>
+</header>
+<main id="main">
+  <div class="intro wrap">
+    <p class="kicker"><span></span> Research in progress <i></i> December 2026</p>
+    <h1><em>Quiet</em> Revision</h1>
+    <p class="subtitle">Revoking messages in hybrid latent–text multi-agent systems</p>
+    <address>
+      <a href="#contact" class="author">Qize Zhang</a>
+      <span class="school">The Pennsylvania State University</span>
+      <span class="links">
+        <a href="mailto:qvz5191@psu.edu" aria-label="Email Qize Zhang at qvz5191@psu.edu"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>Email</a>
+        <a href="https://www.linkedin.com/in/qize-zhang-25b263315" target="_blank" rel="noopener noreferrer">LinkedIn <svg class="icon outside" aria-hidden="true"><use href="#ext"/></svg></a>
+      </span>
+    </address>
+  </div>
+
+  <figure class="stage wrap" id="demo" aria-labelledby="question">
+    <div class="stage-top">
+      <div>
+        <p class="figlabel"><span class="dot"></span> Recorded example <b>/</b> Question 03</p>
+        <h2 id="question">Can a reply reveal a withdrawn answer?</h2>
+      </div>
+      <fieldset class="switch plan">
+        <legend class="visually-hidden">Repair plan</legend>
+        <label><input type="radio" name="plan" value="suffix" checked><span>Rebuild suffix</span></label>
+        <label><input type="radio" name="plan" value="fixed"><span>Fixed calls</span></label>
+      </fieldset>
+    </div>
+    <div class="scene" aria-label="Three separate runs with the same current examples">
+      <div class="axis" aria-hidden="true">
+        <span>Old answer</span><span class="centre">Current examples</span><span>New reply</span>
+      </div>
+      <div class="paths" id="lanes"></div>
+      <noscript>
+        <p>The fourth example now ends in D. Earlier letters A, B and C produced replies A, A and C on the sharded 30B model. A fixed plan returned A in all three cases. Turn on JavaScript for the interactive comparison.</p>
+      </noscript>
+    </div>
+    <div class="scene-foot">
+      <div id="outcome" role="status" aria-live="polite" aria-atomic="true">The reply changes even though all four current examples match.</div>
+      <button type="button" id="replay"><svg class="icon" aria-hidden="true"><use href="#rotate"/></svg>Replay</button>
+    </div>
+    <div class="tools">
+      <label>Model<span class="select"><select id="model"><option value="large">Qwen3 30B · sharded</option><option value="dense">Qwen3 4B · dense</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></span></label>
+      <label>Handoff<span class="select"><select id="mode"><option value="relay">Cache + vector</option><option value="plain">Cache only</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></span></label>
+      <fieldset class="site-choice">
+        <legend>Corrected example</legend>
+        <div class="switch">
+          <label><input type="radio" name="site" value="2"><span>2</span></label>
+          <label><input type="radio" name="site" value="3"><span>3</span></label>
+          <label><input type="radio" name="site" value="4" checked><span>4</span></label>
+        </div>
+      </fieldset>
+    </div>
+  </figure>
+  <div class="caption wrap">
+    <b>Fig. 1</b>
+    <p>Each row is a separate recorded run. We correct one example, then ask a new question whose answer is C. The old letter varies within one site. Example 1 leaves no earlier cache to reuse. The lines illustrate the handoff. No model runs in your browser.</p>
+  </div>
+
+  <section class="section wrap" id="method">
+    <div class="side"><span class="index">01</span><h2>What should a correction hide?</h2></div>
+    <div class="body">
+      <p class="lead">An agent withdraws a record. A new reader can see every current record. Should the reader also learn <em>which one changed</em>, or <em>what it used to say</em>?</p>
+      <p>Some agents pass a cache of attention keys and values to their peers. They can add a continuous vector to summarize their work before a later agent writes a message. Deleting a sentence from the visible conversation may leave both kinds of state in use.</p>
+      <p>A common repair keeps the cache before the edit and recomputes everything after it. The old answer can affect even that earlier cache. Separately, the restart point can change how the same current text is processed. Small numerical differences can reach a later decision.</p>
+    </div>
+  </section>
+
+  <figure class="schedule wrap" aria-labelledby="schedule-heading">
+    <div class="schedule-head">
+      <div><div class="minor">Illustration · four records</div><h3 id="schedule-heading">Where does the next call begin?</h3></div>
+      <fieldset class="edit">
+        <legend>Change record</legend>
+        <div class="switch">
+          <label><input type="radio" name="edit" value="1"><span>1</span></label>
+          <label><input type="radio" name="edit" value="2"><span>2</span></label>
+          <label><input type="radio" name="edit" value="3" checked><span>3</span></label>
+          <label><input type="radio" name="edit" value="4"><span>4</span></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="timeline">
+      <div class="timerow"><div><b>Rebuild suffix</b><small>Cut at the edit</small></div><div class="track" id="fromCut"></div></div>
+      <div class="timerow"><div><b>Fixed calls</b><small>One call per record</small></div><div class="track" id="fromPlan"></div></div>
+    </div>
+    <div class="legend"><span><i class="kept"></i>Reused</span><span><i class="computed"></i>Recomputed</span><span><i class="change"></i>Edited record</span></div>
+    <figcaption role="status" id="run-description" aria-live="polite">Move the edit. Watch how the amount of work inside each call changes.</figcaption>
+  </figure>
+  <div class="section wrap below">
+    <div class="side"><h3>How Quiet Revision works</h3></div>
+    <div class="body">
+      <ol class="steps">
+        <li><strong>Choose call boundaries before the edit.</strong> Run the same plan when creating the cache, repairing it and computing a fresh reference.</li>
+        <li><strong>Retire affected work.</strong> Invalidate old handles and dependent entries. Keep only complete calls with matching current inputs, versions and execution settings.</li>
+        <li><strong>Check the next reader’s full input.</strong> A matching title alone cannot justify reusing a reply. Check the note, context and permission to release it again.</li>
+      </ol>
+    </div>
+  </div>
+
+  <section id="results" class="section wrap">
+    <div class="side"><span class="index">02</span><h2>What changed in the experiments?</h2></div>
+    <div class="body">
+      <p class="lead">The answer can change even when everyone knows where the correction happened.</p>
+      <p>At each of three sites we tried all three earlier wrong letters. On a sharded Qwen3 30B mixture of experts with a continuous summary, the decision varied on <strong>7 of 128 questions</strong>. At least one split per affected question had unique winners. The dense Qwen3 4B control showed no such changes.</p>
+      <p>Across 1,152 comparisons of earlier letters, the inherited cache differed every time on the sharded model and never on the dense model. These models differ in architecture, size and device placement. The study cannot isolate a single cause.</p>
+    </div>
+  </section>
+
+  <figure class="chart wrap" aria-labelledby="chart-title">
+    <div class="chart-head">
+      <div><div class="minor">Measured · OpenBookQA</div><h3 id="chart-title">Which example was corrected?</h3></div>
+      <fieldset class="switch" aria-label="Score filter">
+        <legend class="visually-hidden">Score filter</legend>
+        <label><input type="radio" name="filter" value="all" checked><span>All questions</span></label>
+        <label><input type="radio" name="filter" value="unique"><span>Exclude ties</span></label>
+      </fieldset>
+    </div>
+    <p class="chart-intro">Here the <em>location</em> varies across four histories. Each bar counts questions on which the recommended letter changes under suffix repair. All nine checkpoints see the same 500 questions.</p>
+    <div id="bars" role="table" aria-label="Questions with a different letter by checkpoint"></div>
+    <p class="chart-status" id="chart-status" role="status" aria-live="polite"></p>
+    <figcaption>Each row uses the number of eligible questions in that row as its denominator. “Abliterated” is the distributor’s description of a community checkpoint. The pairs share prompts and tokenization. These benign tasks measure differences between checkpoints and cannot isolate a change in refusal behavior.</figcaption>
+  </figure>
+
+  <section class="section wrap notes">
+    <div class="side"><span class="index">03</span><h2>The title stays the same. The note changes.</h2></div>
+    <div class="body">
+      <p class="lead">Even four correct page selections can lead to different advice.</p>
+      <p>In a separate set of 256 HotpotQA questions, a single irrelevant article was withdrawn from one of four folders. An agent selected a page and wrote a short note. A new Qwen3 4B reader received the page, question and note.</p>
+      <fieldset class="switch source">
+        <legend>Note writer</legend>
+        <label><input type="radio" name="writer" value="Q3" checked><span>Qwen3 4B</span></label>
+        <label><input type="radio" name="writer" value="L3"><span>Llama 3.1 8B</span></label>
+      </fieldset>
+      <div id="flow" aria-live="polite" aria-atomic="true"></div>
+      <p id="note-caption"></p>
+      <details>
+        <summary>Can a reader guess the withdrawal site?</summary>
+        <p>A second device with the same model and software reconstructs the title and note from current inputs at each possible split. It guesses uniformly among matches and falls back to a uniform guess when none match.</p>
+        <p id="observer"></p>
+        <p>That reader has detailed knowledge of the system. A different model produced no exact title-and-note matches. A difference in wording alone does not identify a private event.</p>
+      </details>
+    </div>
+  </section>
+  <section id="scope" class="section wrap">
+    <div class="side"><span class="index">04</span><h2>What the check covers</h2></div>
+    <div class="body">
+      <p class="lead">In <strong>19,552</strong> matched-width repairs, recorded cache and output checks agreed with fresh execution of the same fixed plan.</p>
+      <p>This comparison covers four decoders on two workloads. The guarantee assumes a trusted controller, repeatable calls, complete dependencies and a fixed order of visible events. A stable reply can still be wrong.</p>
+      <details open>
+        <summary>Does keeping work save time?</summary>
+        <p>Reusing the final reader’s result when authorized saved 10.1% and 9.6% in the two directions of a Qwen3 4B and Llama 3.1 8B routing workflow. Each comparison used a single upstream call and its own no-reuse reference over 128 questions.</p>
+        <p>Splitting an upstream call can cost more than rebuilding. In the Qwen-to-Llama direction, four calls with both types of reuse took 447.3 ms, compared with 299.1 ms for a single call with reader reuse.</p>
+      </details>
+      <details>
+        <summary>Who decides what to withdraw?</summary>
+        <p>A trusted service supplies a valid withdrawal. The experiment studies what happens afterward. It does not identify malicious agents or measure a detector’s accuracy.</p>
+      </details>
+      <details>
+        <summary>What remains outside the guarantee?</summary>
+        <p>Earlier disclosures, timing, resource use, untracked copies, physical erasure and irreversible external actions remain outside its scope. Withdrawals are controlled interventions on benchmark data. The local action receipts are simulated.</p>
+      </details>
+    </div>
+  </section>
+</main>
+<footer id="contact" class="wrap">
+  <div><span class="name">Qize Zhang</span><span>The Pennsylvania State University</span></div>
+  <div class="contact-links"><a href="mailto:qvz5191@psu.edu">qvz5191@psu.edu</a><a href="https://www.linkedin.com/in/qize-zhang-25b263315" target="_blank" rel="noopener noreferrer">LinkedIn <svg class="icon outside" aria-hidden="true"><use href="#ext"/></svg></a></div>
+  <a href="#top" class="to-top" aria-label="Back to top"><svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
+</footer>
+</body>
+</html>
