@@ -177,21 +177,99 @@
       </fieldset>
       <div id="flow" aria-live="polite" aria-atomic="true"></div>
       <p id="note-caption"></p>
+      <p id="mask-caption"></p>
       <details>
         <summary>Can a reader guess the withdrawal site?</summary>
         <p>A second device with the same model and software reconstructs the title and note from current inputs at each possible split. It guesses uniformly among matches and falls back to a uniform guess when none match.</p>
         <p id="observer"></p>
         <p>That reader has detailed knowledge of the system. A different model produced no exact title-and-note matches. A difference in wording alone does not identify a private event.</p>
       </details>
+      <article class="trial" id="assigned" aria-labelledby="assigned-title">
+        <div class="minor">New questions · one withdrawal each</div>
+        <h3 id="assigned-title">What can a recipient tell from just one reply?</h3>
+        <p>We set a rule, then tried it on 256 other questions. Each of the four folders contained the withdrawal in 64 cases. An observer on a different device has the same model, code and current materials. It rebuilds from scratch, as if the first folder had changed. On a match it guesses that folder. Otherwise it picks at random among the other three.</p>
+        <fieldset class="switch source">
+          <legend>What the observer sees</legend>
+          <label><input type="radio" name="surface" value="B" checked><span>Title + note</span></label>
+          <label><input type="radio" name="surface" value="C"><span>Final answer</span></label>
+        </fieldset>
+        <fieldset class="switch source">
+          <legend>Observer’s first model call</legend>
+          <label><input type="radio" name="shape" value="single" checked><span>Alone</span></label>
+          <label><input type="radio" name="shape" value="companion"><span>Paired</span></label>
+        </fieldset>
+        <div class="assay" role="status" aria-live="polite" aria-atomic="true">
+          <div id="trial-run"></div>
+          <div class="assay-line"><strong id="trial-rate"></strong><span>expected success<br>25% by chance</span></div>
+          <div id="trial-ci"></div>
+          <div class="assay-sites">
+            <div>Matches by location of the withdrawal</div>
+            <div class="assay-grid">
+              <div><span>Folder 1</span><div aria-hidden="true" class="site-cells"></div><b id="matches-1"></b></div>
+              <div><span>Folder 2</span><div aria-hidden="true" class="site-cells"></div><b id="matches-2"></b></div>
+              <div><span>Folder 3</span><div aria-hidden="true" class="site-cells"></div><b id="matches-3"></b></div>
+              <div><span>Folder 4</span><div aria-hidden="true" class="site-cells"></div><b id="matches-4"></b></div>
+            </div>
+          </div>
+          <div class="assay-matches">
+            <div><b id="trial-same"></b>matches at the first folder</div>
+            <div><b id="trial-diff"></b>mismatches elsewhere</div>
+          </div>
+          <p id="trial-meaning"></p>
+          <div id="trial-test"></div>
+        </div>
+        <details>
+          <summary>How are these numbers calculated?</summary>
+          <p>A first-folder match earns a correct guess. A mismatch at another folder earns one third in expectation. Add the credits and divide by all 256 questions. We count ties and unfinished replies. Intervals use 5,000 resamples within folder.</p>
+          <p>Paired adds a longer synthetic row to the observer’s initial computation. It leaves the actual reply untouched. In the final-answer view the observer receives only the answer and uses its own reconstruction of the earlier steps.</p>
+          <p>We tested whether the assignment affects the visible release. We adjusted the exact probabilities together for the two title-and-note tests run alone, then separately for the other six tests. The intervals describe variation among these questions. We use the assignment tests to judge evidence above chance. If every observation within a folder matches, its count never varies in resampling. A weak result for a particular observer cannot certify privacy.</p>
+        </details>
+      </article>
+    </div>
+  </section>
+  <section id="cost" class="section wrap">
+    <div class="side">
+      <span class="index">04</span>
+      <h2>When does reuse save time?</h2>
+    </div>
+    <div class="body">
+      <p class="lead">The edit is only part of the cost.</p>
+      <p>We timed a first answer and one correction on 128 of the note questions. Both methods follow the same fixed call plan. Reuse can skip earlier calls and keep a reader’s answer when its complete input still matches and the service grants fresh approval.</p>
+      <div class="cost-tools">
+        <fieldset class="switch source">
+          <legend>Writer for timing</legend>
+          <label><input type="radio" name="clock-writer" value="Q3" checked><span>Qwen3 4B</span></label>
+          <label><input type="radio" name="clock-writer" value="L3"><span>Llama 3.1 8B</span></label>
+        </fieldset>
+        <fieldset class="switch source">
+          <legend>Answers revised</legend>
+          <label><input type="radio" name="frequency" value="total" checked><span>100%</span></label>
+          <label><input type="radio" name="frequency" value="projected_10pct"><span>10%</span></label>
+          <label><input type="radio" name="frequency" value="projected_1pct"><span>1%</span></label>
+        </fieldset>
+      </div>
+      <div id="cost-summary" aria-live="polite" aria-atomic="true">
+        <div id="cost-label" class="minor"></div>
+        <div class="saved"><span id="time-saved"></span> <span>mean time saved</span></div>
+        <p id="time-bounds"></p>
+        <div id="runtime"></div>
+        <p id="interpret"></p>
+        <p id="cost-detail"></p>
+      </div>
+      <details>
+        <summary>How are these times calculated?</summary>
+        <p>We measured the 100% setting directly. The 10% and 1% projections add the initial time to the edit time multiplied by the selected probability. This assumes the state remains in memory and each question has the same chance of an edit. The intervals resample paired questions. They exclude model loading, queueing and variation across machines.</p>
+        <p>Rebuilding here uses the same fixed call boundaries. A single call over the entire input is another possible plan and can be faster.</p>
+      </details>
     </div>
   </section>
   <section id="scope" class="section wrap">
-    <div class="side"><span class="index">04</span><h2>What the check covers</h2></div>
+    <div class="side"><span class="index">05</span><h2>What the check covers</h2></div>
     <div class="body">
       <p class="lead">In <strong>19,552</strong> matched-width repairs, recorded cache and output checks agreed with fresh execution of the same fixed plan.</p>
       <p>This comparison covers four decoders on two workloads. The guarantee assumes a trusted controller, repeatable calls, complete dependencies and a fixed order of visible events. A stable reply can still be wrong.</p>
       <details open>
-        <summary>Does keeping work save time?</summary>
+        <summary>How does reuse perform in a routing task?</summary>
         <p>Reusing the final reader’s result when authorized saved 10.1% and 9.6% in the two directions of a Qwen3 4B and Llama 3.1 8B routing workflow. Each comparison used a single upstream call and its own no-reuse reference over 128 questions.</p>
         <p>Splitting an upstream call can cost more than rebuilding. In the Qwen-to-Llama direction, four calls with both types of reuse took 447.3 ms, compared with 299.1 ms for a single call with reader reuse.</p>
       </details>

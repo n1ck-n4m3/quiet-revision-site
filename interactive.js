@@ -233,7 +233,89 @@ function notes(){
     group.append(line);
   }
   setText('#note-caption','With the cache held fixed, varying only the summary vector changes note wording on '+v.vector+' of 256 questions. These cases can differ from the '+v.words+' above. Fixing the calls eliminates observed note differences.');
+  const mask=OBS.rechecks[sender];
+  setText('#mask-caption','Hiding the summary while keeping the replayed cache has a different effect. Across the whole panel the note changes on '+mask.maskWords+' questions, and the new reader’s answer changes on '+mask.maskAnswer+' of those. The affected questions can differ between conditions.');
   setText('#observer','With a uniformly chosen site, chance is 25%. Guessing from the title gives '+v.title.toFixed(2)+'%. Using the title and note words gives '+v.both.toFixed(2)+'% across all 256 questions. The rate depends on the matching rule.');
 }
 $$('input[name="writer"]').forEach(x=>x.addEventListener('change',notes));
 notes();
+function runtimes(){
+  const writer=choice('clock-writer');
+  const time=OBS.rechecks[writer].time[choice('frequency')];
+  const measured=choice('frequency')==='total';
+  const [lo,hi]=time.ci;
+  const pct=v=>(v<0?'−':'')+Math.abs(v).toFixed(2)+'%';
+  setText('#cost-label',measured?'Measured · one edit per answer':'Projection · time per original request');
+  setText('#time-saved',pct(time.saved));
+  setText('#time-bounds','Paired 95% interval from '+pct(lo)+' to '+pct(hi));
+  const graph=$('#runtime');
+  graph.replaceChildren();
+  const max=Math.max(time.full,time.reuse);
+  const legend=node('div','cost-parts');
+  legend.append(node('span',null,'Initial answer'),node('span',null,measured?'Edit':'Expected edit cost'));
+  graph.append(legend);
+  for(const arm of ['full','reuse']){
+    const line=node('div','cost-line');
+    const label=arm==='full'?'Rebuild':'Reuse';
+    const first=time.initial[arm], change=time[arm]-first;
+    const amount=node('span','cost-amount',time[arm].toFixed(1)+' ms');
+    const meter=node('span','meter');
+    meter.setAttribute('aria-hidden','true');
+    for(const value of [first,change]){
+      const part=node('i');
+      part.style.width=100*value/max+'%';
+      meter.append(part);
+    }
+    const labelCell=node('span',null,label);
+    const units='Initial answer '+first.toFixed(1)+' ms. '+(measured?'Edit ':'Expected edit cost ')+change.toFixed(1)+' ms.';
+    line.title=units;
+    labelCell.append(node('span','sr-cost','. '+units));
+    line.append(labelCell,amount,meter);
+    graph.append(line);
+  }
+  const info=OBS.rechecks[writer];
+  const detail=measured?'These savings combine prefix inheritance and reader reuse. Adding reader reuse to prefix inheritance alone saves '+pct(info.increment)+' relative to that intermediate step.':
+    choice('frequency')==='projected_1pct'?'The initial work is identical by design, but its timings vary. Charging both plans the same measured start reduces the projected saving to '+pct(info.rare)+'.':'Frequent edits give the system more chances to reuse completed work.';
+  setText('#cost-detail',detail);
+  setText('#interpret',lo<=0 && hi>=0?
+    'The interval includes zero. At this edit rate the experiment cannot establish a consistent saving.':
+    (measured?'These times include the initial answer, the edit and the final reader’s work.':'The projection assumes edits are equally likely across questions. No queueing or eviction cost is included.'));
+}
+$$('input[name="clock-writer"],input[name="frequency"]').forEach(x=>x.addEventListener('change',runtimes));
+runtimes();
+function assigned(){
+  const key=choice('writer');
+  const column=choice('surface');
+  const shape=choice('shape');
+  const value=OBS.rechecks[key].assigned[shape+'_'+column];
+  const [lo,hi]=value.ci;
+  const percent=n=>n.toFixed(2)+'%';
+  const primary=column==='B'&&shape==='single';
+  const name=key==='Q3'?'Qwen3 4B':'Llama 3.1 8B';
+  const label=column==='B'?'Title + note':'Final answer';
+  const p=value.holm<0.0001?'below 0.0001':value.holm.toFixed(4);
+  setText('#trial-run',name+' · '+label+' · '+(shape==='single'?'Alone':'Paired'));
+  setText('#trial-rate',percent(value.rate));
+  setText('#trial-same',value.hit+' / 64');
+  setText('#trial-diff',value.miss+' / 192');
+  $$('.site-cells').forEach((node,h)=>{
+    const n=value.bySite[h];
+    const dots=document.createDocumentFragment();
+    for(let i=0;i<64;i++){
+      const dot=document.createElement('i');
+      if(i<n)dot.className='is-match';
+      dots.appendChild(dot);
+    }
+    node.replaceChildren(dots);
+    setText('#matches-'+(h+1),n+' / 64');
+  });
+  setText('#trial-ci','95% interval from '+percent(lo)+' to '+percent(hi));
+  const matches=value.bySite.reduce((a,b)=>a+b,0);
+  const given='Only '+value.hit+' of '+matches+' matches came from the first folder.';
+  const partial=primary?' If the first folder is ruled out, matching the three other candidates without the earlier input length scores '+percent(OBS.rechecks[key].within)+' on 192 questions. Chance is 33.33%.':'';
+  setText('#trial-meaning',given+partial);
+  setText('#trial-test',(primary?'Primary':'Secondary')+' test with Holm adjustment, p '+p+'. '+
+    (value.reject?'The observer distinguished sites above chance under these conditions.':'This test did not establish better-than-chance identification.'));
+}
+$$('input[name="writer"],input[name="surface"],input[name="shape"]').forEach(x=>x.addEventListener('change',assigned));
+assigned();
